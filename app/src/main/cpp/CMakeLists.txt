@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(terra LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+
+set(GLUE_DIR ${ANDROID_NDK}/sources/android/native_app_glue)
+add_library(native_app_glue STATIC ${GLUE_DIR}/android_native_app_glue.c)
+target_include_directories(native_app_glue PUBLIC ${GLUE_DIR})
+
+file(GLOB_RECURSE TERRA_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
+add_library(terra SHARED ${TERRA_SOURCES})
+target_include_directories(terra PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${GLUE_DIR})
+target_compile_options(terra PRIVATE -O3 -fno-exceptions -fno-rtti -ffast-math -funroll-loops -Wall -Wno-unused-parameter)
+target_compile_definitions(terra PRIVATE TERRA_ANDROID=1)
+target_link_options(terra PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--build-id=sha1")
+
+find_library(LOG_LIB log)
+find_library(ANDROID_LIB android)
+find_library(EGL_LIB EGL)
+find_library(GLES_LIB GLESv3)
+target_link_libraries(terra native_app_glue ${LOG_LIB} ${ANDROID_LIB} ${EGL_LIB} ${GLES_LIB})
